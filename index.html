@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit 4: Cells, Human reproduction and Heredity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #4f46e5 0%, #ec4899 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1, h2, h3 { font-family: 'Fredoka', sans-serif; }
+        
+        /* Grid Styles */
+        .cw-grid {
+            display: grid;
+            gap: 2px;
+            background-color: #1f2937; /* Dark border color */
+            padding: 4px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            margin: 0 auto;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .cw-cell-container {
+            position: relative;
+            background-color: transparent;
+            width: 36px;
+            height: 36px;
+        }
+        @media (min-width: 768px) {
+            .cw-cell-container { width: 44px; height: 44px; }
+        }
+        
+        .cw-input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: none;
+            outline: none;
+            background-color: white;
+            color: #111827;
+            border-radius: 4px;
+            transition: all 0.2s;
+            caret-color: transparent; /* Hide cursor */
+        }
+        
+        .cw-input:focus {
+            background-color: #fef08a; /* Yellow highlight for current cell */
+            box-shadow: inset 0 0 0 3px #eab308;
+        }
+        
+        .cw-input.highlighted-word {
+            background-color: #e0f2fe; /* Light blue for rest of the word */
+        }
+        
+        .cw-input.correct {
+            background-color: #bbf7d0; /* Green when entire word is correct */
+            color: #166534;
+        }
+
+        .cw-input.hint-reveal {
+            background-color: #fbcfe8 !important; /* Pink hint */
+            color: #be185d !important;
+            animation: pulse 1s infinite;
+        }
+        
+        .cw-empty {
+            background-color: transparent;
+        }
+
+        .cw-number {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            color: #4b5563;
+            pointer-events: none;
+        }
+
+        /* Clue Styles */
+        .clue-list li {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .clue-list li:hover { background-color: rgba(255,255,255,0.2); }
+        .clue-list li.active-clue {
+            background-color: #fef08a;
+            color: #111827;
+            font-weight: 600;
+            transform: scale(1.02);
+        }
+        .clue-list li.solved-clue {
+            opacity: 0.5;
+            text-decoration: line-through;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
+
+        /* Animations */
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        @keyframes float-up {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-30px); opacity: 0; }
+        }
+        .penalty-text {
+            position: absolute;
+            color: #ef4444;
+            font-weight: 900;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: float-up 1s forwards;
+            z-index: 50;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center">
+
+    <!-- Header & Stats -->
+    <div class="w-full max-w-6xl flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <div>
+            <h1 class="text-3xl md:text-5xl font-bold drop-shadow-md">Unit 4: Cells, Human reproduction and Heredity</h1>
+            <p id="student-name-display" class="text-lg opacity-90 mt-1 font-semibold hidden">Student: <span id="display-name" class="text-yellow-300"></span></p>
+        </div>
+        
+        <div id="stats-panel" class="hidden flex gap-4 items-center bg-white/10 p-3 rounded-2xl backdrop-blur-sm border border-white/20">
+            <div class="text-center px-4 border-r border-white/20">
+                <p class="text-xs uppercase tracking-wider opacity-80">Stage 1 Time</p>
+                <p id="timer-1" class="text-2xl font-bold font-mono">00:00</p>
+            </div>
+            <div class="text-center px-4">
+                <p class="text-xs uppercase tracking-wider opacity-80">Stage 2 Time</p>
+                <p id="timer-2" class="text-2xl font-bold font-mono opacity-50">--:--</p>
+            </div>
+            <button id="btn-hint" class="ml-2 bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-300 hover:to-orange-400 text-gray-900 font-bold py-2 px-4 rounded-xl shadow-lg transform transition hover:scale-105 active:scale-95 flex items-center gap-2 relative">
+                💡 Hint
+                <span class="text-[10px] absolute -bottom-4 right-1 text-white opacity-80">+20 sec</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Game Area -->
+    <div id="game-container" class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-8 hidden animate-pop">
+        
+        <!-- Crossword Grid -->
+        <div class="lg:col-span-2 overflow-x-auto p-2 bg-white/5 rounded-3xl backdrop-blur-sm border border-white/10 flex justify-center items-center min-h-[400px]">
+            <div id="crossword-grid" class="cw-grid"></div>
+        </div>
+
+        <!-- Clues Panel -->
+        <div class="bg-white/10 rounded-3xl p-6 backdrop-blur-sm border border-white/10 shadow-xl max-h-[80vh] overflow-y-auto">
+            <h2 id="stage-title" class="text-2xl font-bold mb-4 text-yellow-300 border-b border-white/20 pb-2">Stage 1: Compulsory</h2>
+            
+            <h3 class="text-xl font-semibold mt-4 mb-2 text-white/90">Across</h3>
+            <ul id="clues-across" class="clue-list text-sm"></ul>
+            
+            <h3 class="text-xl font-semibold mt-6 mb-2 text-white/90">Down</h3>
+            <ul id="clues-down" class="clue-list text-sm"></ul>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- Intro / Name, Class & Class No Modal -->
+    <div id="modal-intro" class="fixed inset-0 modal-overlay flex items-center justify-center z-50">
+        <div class="bg-white text-gray-800 p-8 rounded-3xl max-w-md w-full mx-4 shadow-2xl animate-pop text-center">
+            <div class="text-6xl mb-4">🧬</div>
+            <h2 class="text-3xl font-bold mb-2">Ready to Play?</h2>
+            <p class="text-gray-600 mb-6">Complete Stage 1 to unlock the hidden challenge. Watch your time!</p>
+            
+            <div class="space-y-3 mb-4 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 ml-1">Full Name</label>
+                    <input type="text" id="input-name" placeholder="E.g. Chan Tai Man" class="w-full px-4 py-3 border-2 border-indigo-100 rounded-xl focus:outline-none focus:border-indigo-500 text-lg font-semibold text-center" autocomplete="off">
+                </div>
+                
+                <div class="flex gap-3">
+                    <div class="w-1/2">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 ml-1">Class</label>
+                        <input type="text" id="input-class" placeholder="E.g. 3A" class="w-full px-4 py-3 border-2 border-indigo-100 rounded-xl focus:outline-none focus:border-indigo-500 text-lg font-semibold text-center uppercase" autocomplete="off">
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 ml-1">Class No.</label>
+                        <input type="number" id="input-class-no" placeholder="E.g. 12" min="1" max="99" class="w-full px-4 py-3 border-2 border-indigo-100 rounded-xl focus:outline-none focus:border-indigo-500 text-lg font-semibold text-center" autocomplete="off">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error message container -->
+            <p id="form-error" class="text-red-500 text-sm font-semibold mb-4 hidden"></p>
+
+            <button id="btn-start" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition transform hover:scale-105">
+                Start Stage 1
+            </button>
+        </div>
+    </div>
+
+    <!-- Stage Transition Modal (With Stage 1 save status and choice to quit) -->
+    <div id="modal-transition" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 hidden">
+        <div class="bg-white text-gray-800 p-8 rounded-3xl max-w-md w-full mx-4 shadow-2xl text-center animate-pop">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold text-green-600 mb-2">Stage 1 Complete!</h2>
+            <p class="text-gray-600 mb-2">You completed Stage 1 in <strong id="summary-time-1" class="text-indigo-600"></strong>.</p>
+            <p id="stage1-save-status" class="text-sm font-semibold text-blue-600 mb-6">Saving Stage 1 records...</p>
+            
+            <div class="space-y-3">
+                <button id="btn-start-stage-2" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition transform hover:scale-105">
+                    Continue to Stage 2 (Challenging)
+                </button>
+                <button id="btn-quit" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl transition transform hover:scale-105">
+                    Save Progress &amp; Quit Game
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finish Modal -->
+    <div id="modal-finish" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 hidden">
+        <div class="bg-white text-gray-800 p-8 rounded-3xl max-w-md w-full mx-4 shadow-2xl text-center">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold text-indigo-600 mb-2">Challenge Complete!</h2>
+            <p class="text-gray-600 mb-4">Great work, <span id="final-name" class="font-bold"></span>!</p>
+            
+            <div class="bg-gray-100 rounded-xl p-4 mb-6">
+                <div class="flex justify-between mb-2">
+                    <span class="font-semibold">Stage 1 Time:</span>
+                    <span id="final-time-1" class="font-mono text-indigo-600 font-bold"></span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Stage 2 Time:</span>
+                    <span id="final-time-2" class="font-mono text-pink-600 font-bold"></span>
+                </div>
+            </div>
+
+            <p id="save-status" class="text-sm font-semibold text-blue-600 mb-4">Saving records to teacher's database...</p>
+            
+            <button onclick="location.reload()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition transform hover:scale-105">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA: VOCABULARY & CLUES
+        // ==========================================
+        const puzzleData = {
+            1: [
+                { word: "CHLOROPLAST", clue: "Site of photosynthesis in plant cells." },
+                { word: "CHROMOSOME", clue: "Thread-like structure in the nucleus containing genetic information." },
+                { word: "MICROSCOPE", clue: "Instrument used to view tiny objects like cells." },
+                { word: "NUCLEUS", clue: "The control center of the cell containing DNA." },
+                { word: "EMBRYO", clue: "An early stage of development of a multicellular organism." },
+                { word: "PLACENTA", clue: "Organ that nourishes the developing fetus in the mother's womb." },
+                { word: "ZYGOTE", clue: "A fertilized egg cell." },
+                { word: "SPERM", clue: "The male reproductive cell." },
+                { word: "OVUM", clue: "The female reproductive cell (egg)." },
+                { word: "FERTILIZATION", clue: "The fusion of male and female reproductive cells." }
+            ],
+            2: [
+                { word: "VACUOLE", clue: "Storage sac within a cell, larger in plant cells." },
+                { word: "FOETUS", clue: "An unborn offspring in the later stages of development." },
+                { word: "PUBERTY", clue: "The period when adolescents reach sexual maturity." },
+                { word: "HEREDITY", clue: "The passing on of physical or mental characteristics genetically." },
+                { word: "LABOUR", clue: "The process of childbirth." },
+                { word: "AMNION", clue: "The innermost membrane that encloses the embryo." },
+                { word: "UTERUS", clue: "The organ in the lower body where offspring are conceived." },
+                { word: "OVARY", clue: "The female reproductive organ that produces eggs." },
+                { word: "TESTIS", clue: "The male reproductive organ that produces sperm." },
+                { word: "TRAIT", clue: "A distinguishing genetic quality or characteristic belonging to an organism." }
+            ]
+        };
+
+        // ==========================================
+        // CROSSWORD GENERATOR ALGORITHM
+        // ==========================================
+        class CrosswordGenerator {
+            constructor(wordList) {
+                this.wordsToPlace = [...wordList].sort((a, b) => b.word.length - a.word.length);
+                this.grid = {}; 
+                this.placedWords = []; 
+                this.minX = 0; this.maxX = 0;
+                this.minY = 0; this.maxY = 0;
+                this.generate();
+            }
+
+            generate() {
+                const first = this.wordsToPlace.shift();
+                this.placeWord(first, 0, 0, 'across', 1);
+
+                let attempts = 0;
+                while (this.wordsToPlace.length > 0 && attempts < 100) {
+                    attempts++;
+                    let bestPlacement = null;
+                    let bestScore = -99999;
+
+                    for (let i = 0; i < this.wordsToPlace.length; i++) {
+                        const wordObj = this.wordsToPlace[i];
+                        const placements = this.findAllPlacements(wordObj.word);
+                        
+                        if (placements.length > 0) {
+                            placements.forEach(p => {
+                                if (p.score > bestScore) {
+                                    bestScore = p.score;
+                                    bestPlacement = { wordObj, index: i, ...p };
+                                }
+                            });
+                        }
+                    }
+
+                    if (bestPlacement) {
+                        this.placeWord(bestPlacement.wordObj, bestPlacement.x, bestPlacement.y, bestPlacement.dir, this.placedWords.length + 1);
+                        this.wordsToPlace.splice(bestPlacement.index, 1);
+                    } else {
+                        const wordObj = this.wordsToPlace.shift();
+                        this.placeWord(wordObj, this.minX, this.maxY + 2, 'across', this.placedWords.length + 1);
+                    }
+                }
+                
+                this.width = this.maxX - this.minX + 1;
+                this.height = this.maxY - this.minY + 1;
+                this.presentationData = this.buildPresentationData();
+            }
+
+            findAllPlacements(word) {
+                let placements = [];
+                for (let i = 0; i < word.length; i++) {
+                    const char = word[i];
+                    for (let key in this.grid) {
+                        if (this.grid[key].letter === char) {
+                            const [gx, gy] = key.split(',').map(Number);
+                            
+                            if (this.isValidPlacement(word, gx - i, gy, 'across')) {
+                                placements.push({ x: gx - i, y: gy, dir: 'across', score: this.calculateScore(word, gx - i, gy, 'across') });
+                            }
+                            if (this.isValidPlacement(word, gx, gy - i, 'down')) {
+                                placements.push({ x: gx, y: gy - i, dir: 'down', score: this.calculateScore(word, gx, gy - i, 'down') });
+                            }
+                        }
+                    }
+                }
+                return placements;
+            }
+
+            isValidPlacement(word, startX, startY, dir) {
+                let intersections = 0;
+                for (let i = 0; i < word.length; i++) {
+                    const x = dir === 'across' ? startX + i : startX;
+                    const y = dir === 'across' ? startY : startY + i;
+                    const cell = this.grid[`${x},${y}`];
+
+                    if (cell) {
+                        if (cell.letter !== word[i]) return false; 
+                        intersections++;
+                    } else {
+                        const p1x = dir === 'across' ? x : x - 1;
+                        const p1y = dir === 'across' ? y - 1 : y;
+                        const p2x = dir === 'across' ? x : x + 1;
+                        const p2y = dir === 'across' ? y + 1 : y;
+                        
+                        if (this.grid[`${p1x},${p1y}`] || this.grid[`${p2x},${p2y}`]) return false;
+                    }
+                }
+                const beforeX = dir === 'across' ? startX - 1 : startX;
+                const beforeY = dir === 'across' ? startY : startY - 1;
+                const afterX = dir === 'across' ? startX + word.length : startX;
+                const afterY = dir === 'across' ? startY : startY + word.length;
+                if (this.grid[`${beforeX},${beforeY}`] || this.grid[`${afterX},${afterY}`]) return false;
+
+                return intersections > 0;
+            }
+
+            calculateScore(word, x, y, dir) {
+                let score = 0;
+                for (let i = 0; i < word.length; i++) {
+                    let cx = dir === 'across' ? x + i : x;
+                    let cy = dir === 'across' ? y : y + i;
+                    if (this.grid[`${cx},${cy}`]) score += 5;
+                }
+                const endX = dir === 'across' ? x + word.length - 1 : x;
+                const endY = dir === 'across' ? y : y + word.length - 1;
+                const newMinX = Math.min(this.minX, x);
+                const newMaxX = Math.max(this.maxX, endX);
+                const newMinY = Math.min(this.minY, y);
+                const newMaxY = Math.max(this.maxY, endY);
+                const newArea = (newMaxX - newMinX + 1) * (newMaxY - newMinY + 1);
+                const oldArea = (this.maxX - this.minX + 1) * (this.maxY - this.minY + 1);
+                score -= (newArea - oldArea) * 0.1;
+                return score;
+            }
+
+            placeWord(wordObj, x, y, dir, id) {
+                this.placedWords.push({ ...wordObj, x, y, dir, id });
+                for (let i = 0; i < wordObj.word.length; i++) {
+                    const cx = dir === 'across' ? x + i : x;
+                    const cy = dir === 'across' ? y : y + i;
+                    
+                    if (!this.grid[`${cx},${cy}`]) {
+                        this.grid[`${cx},${cy}`] = { letter: wordObj.word[i], words: [] };
+                    }
+                    this.grid[`${cx},${cy}`].words.push(id);
+                    
+                    this.minX = Math.min(this.minX, cx);
+                    this.maxX = Math.max(this.maxX, cx);
+                    this.minY = Math.min(this.minY, cy);
+                    this.maxY = Math.max(this.maxY, cy);
+                }
+            }
+
+            buildPresentationData() {
+                let number = 1;
+                const numberMap = {}; 
+                const presentationWords = [];
+
+                const sortedWords = [...this.placedWords].sort((a, b) => {
+                    if (a.y === b.y) return a.x - b.x;
+                    return a.y - b.y;
+                });
+
+                sortedWords.forEach(w => {
+                    const key = `${w.x},${w.y}`;
+                    if (!numberMap[key]) {
+                        numberMap[key] = number++;
+                    }
+                    w.displayNumber = numberMap[key];
+                    w.relX = w.x - this.minX;
+                    w.relY = w.y - this.minY;
+                    presentationWords.push(w);
+                });
+
+                return {
+                    width: this.width,
+                    height: this.height,
+                    words: presentationWords
+                };
+            }
+        }
+
+        // ==========================================
+        // GAME LOGIC & STATE
+        // ==========================================
+        let currentStage = 1;
+        let studentName = "";
+        let studentClass = "";
+        let classNumber = "";
+        let timerInterval;
+        let times = { 1: 0, 2: 0 };
+        let gridData = null;
+        let activeWordId = null;
+        let activeDirection = 'across'; 
+
+        const DOM = {
+            introModal: document.getElementById('modal-intro'),
+            transModal: document.getElementById('modal-transition'),
+            finishModal: document.getElementById('modal-finish'),
+            gameContainer: document.getElementById('game-container'),
+            statsPanel: document.getElementById('stats-panel'),
+            nameDisplay: document.getElementById('student-name-display'),
+            displayName: document.getElementById('display-name'),
+            inputName: document.getElementById('input-name'),
+            inputClass: document.getElementById('input-class'),
+            inputClassNo: document.getElementById('input-class-no'),
+            formError: document.getElementById('form-error'),
+            grid: document.getElementById('crossword-grid'),
+            cluesAcross: document.getElementById('clues-across'),
+            cluesDown: document.getElementById('clues-down'),
+            btnHint: document.getElementById('btn-hint'),
+            stageTitle: document.getElementById('stage-title'),
+            stage1SaveStatus: document.getElementById('stage1-save-status'),
+            btnQuit: document.getElementById('btn-quit')
+        };
+
+        // Initialize App
+        document.getElementById('btn-start').addEventListener('click', () => {
+            const name = DOM.inputName.value.trim();
+            const sClass = DOM.inputClass.value.trim().toUpperCase();
+            const classNo = DOM.inputClassNo.value.trim();
+            
+            if (name === "" || sClass === "" || classNo === "") {
+                DOM.formError.textContent = "⚠️ Please fill in Name, Class, and Class Number!";
+                DOM.formError.classList.remove('hidden');
+                return;
+            }
+            
+            DOM.formError.classList.add('hidden');
+            
+            studentName = name;
+            studentClass = sClass;
+            classNumber = classNo;
+            
+            DOM.displayName.textContent = `${studentName} (${studentClass} - #${classNumber})`;
+            DOM.nameDisplay.classList.remove('hidden');
+            DOM.introModal.classList.add('hidden');
+            DOM.gameContainer.classList.remove('hidden');
+            DOM.statsPanel.classList.remove('hidden');
+            
+            loadStage(1);
+        });
+
+        document.getElementById('btn-start-stage-2').addEventListener('click', () => {
+            DOM.transModal.classList.add('hidden');
+            loadStage(2);
+        });
+
+        DOM.btnQuit.addEventListener('click', () => {
+            DOM.transModal.classList.add('hidden');
+            quitAndEndGame();
+        });
+
+        function loadStage(stageNum) {
+            currentStage = stageNum;
+            DOM.stageTitle.textContent = currentStage === 1 ? "Stage 1: Compulsory" : "Stage 2: Challenging";
+            
+            // Highlight active timer
+            document.getElementById('timer-1').parentElement.classList.toggle('opacity-50', currentStage !== 1);
+            document.getElementById('timer-2').parentElement.classList.toggle('opacity-50', currentStage !== 2);
+            document.getElementById(`timer-${currentStage}`).classList.remove('opacity-50');
+
+            // Generate Grid Data
+            const generator = new CrosswordGenerator(puzzleData[currentStage]);
+            gridData = generator.presentationData;
+            
+            renderGrid(gridData);
+            renderClues(gridData);
+            
+            activeWordId = null;
+            startTimer();
+        }
+
+        // ==========================================
+        // RENDERING
+        // ==========================================
+        function renderGrid(data) {
+            DOM.grid.innerHTML = '';
+            DOM.grid.style.gridTemplateColumns = `repeat(${data.width}, 1fr)`;
+            DOM.grid.style.gridTemplateRows = `repeat(${data.height}, 1fr)`;
+
+            let cellMatrix = Array(data.height).fill(null).map(() => Array(data.width).fill(null));
+            
+            data.words.forEach(w => {
+                for (let i = 0; i < w.word.length; i++) {
+                    let cx = w.relX + (w.dir === 'across' ? i : 0);
+                    let cy = w.relY + (w.dir === 'down' ? i : 0);
+                    if (!cellMatrix[cy][cx]) {
+                        cellMatrix[cy][cx] = { letters: w.word[i], words: [], isStart: false, number: null };
+                    }
+                    cellMatrix[cy][cx].words.push({ id: w.id, dir: w.dir });
+                    if (i === 0) {
+                        cellMatrix[cy][cx].isStart = true;
+                        cellMatrix[cy][cx].number = w.displayNumber;
+                    }
+                }
+            });
+
+            for (let y = 0; y < data.height; y++) {
+                for (let x = 0; x < data.width; x++) {
+                    const cell = cellMatrix[y][x];
+                    const container = document.createElement('div');
+                    container.className = 'cw-cell-container';
+
+                    if (cell) {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.className = 'cw-input';
+                        input.dataset.x = x;
+                        input.dataset.y = y;
+                        input.dataset.words = JSON.stringify(cell.words);
+                        input.dataset.answer = cell.letters;
+
+                        input.addEventListener('focus', () => handleFocus(x, y, cell.words));
+                        input.addEventListener('input', (e) => handleInput(e, x, y));
+                        input.addEventListener('keydown', (e) => handleKeydown(e, x, y));
+                        input.addEventListener('click', () => handleCellClick(x, y, cell.words));
+
+                        container.appendChild(input);
+
+                        if (cell.isStart) {
+                            const num = document.createElement('div');
+                            num.className = 'cw-number';
+                            num.textContent = cell.number;
+                            container.appendChild(num);
+                        }
+                    } else {
+                        container.classList.add('cw-empty');
+                    }
+                    DOM.grid.appendChild(container);
+                }
+            }
+        }
+
+        function renderClues(data) {
+            DOM.cluesAcross.innerHTML = '';
+            DOM.cluesDown.innerHTML = '';
+
+            data.words.forEach(w => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${w.displayNumber}.</strong> ${w.clue}`;
+                li.id = `clue-${w.id}`;
+                li.dataset.wordId = w.id;
+                li.dataset.dir = w.dir;
+                li.addEventListener('click', () => {
+                    activeWordId = w.id;
+                    activeDirection = w.dir;
+                    focusFirstEmptyCell(w);
+                });
+
+                if (w.dir === 'across') DOM.cluesAcross.appendChild(li);
+                else DOM.cluesDown.appendChild(li);
+            });
+        }
+
+        // ==========================================
+        // INTERACTION LOGIC
+        // ==========================================
+        function getWordById(id) {
+            return gridData.words.find(w => w.id === id);
+        }
+
+        function getCellInput(x, y) {
+            return document.querySelector(`.cw-input[data-x="${x}"][data-y="${y}"]`);
+        }
+
+        function getInputsForWord(wordObj) {
+            const inputs = [];
+            for (let i = 0; i < wordObj.word.length; i++) {
+                let cx = wordObj.relX + (wordObj.dir === 'across' ? i : 0);
+                let cy = wordObj.relY + (wordObj.dir === 'down' ? i : 0);
+                inputs.push(getCellInput(cx, cy));
+            }
+            return inputs;
+        }
+
+        function handleCellClick(x, y, cellWords) {
+            if (cellWords.length > 1 && activeWordId) {
+                const currentWordBelongs = cellWords.find(w => w.id === activeWordId);
+                if (currentWordBelongs) {
+                    const otherWord = cellWords.find(w => w.id !== activeWordId);
+                    activeWordId = otherWord.id;
+                    activeDirection = otherWord.dir;
+                    updateHighlighting();
+                    return;
+                }
+            }
+            const w = cellWords.find(w => w.dir === activeDirection) || cellWords[0];
+            activeWordId = w.id;
+            activeDirection = w.dir;
+            updateHighlighting();
+        }
+
+        function handleFocus(x, y, cellWords) {
+            if (!activeWordId || !cellWords.find(w => w.id === activeWordId)) {
+                const w = cellWords.find(w => w.dir === activeDirection) || cellWords[0];
+                activeWordId = w.id;
+                activeDirection = w.dir;
+            }
+            updateHighlighting();
+        }
+
+        function updateHighlighting() {
+            document.querySelectorAll('.cw-input').forEach(el => el.classList.remove('highlighted-word'));
+            document.querySelectorAll('.clue-list li').forEach(el => el.classList.remove('active-clue'));
+
+            if (!activeWordId) return;
+
+            const wordObj = getWordById(activeWordId);
+            const inputs = getInputsForWord(wordObj);
+            inputs.forEach(input => input.classList.add('highlighted-word'));
+
+            const clueEl = document.getElementById(`clue-${activeWordId}`);
+            if (clueEl) clueEl.classList.add('active-clue');
+        }
+
+        function handleInput(e, x, y) {
+            const input = e.target;
+            input.value = input.value.toUpperCase();
+            
+            checkWordCompletion();
+
+            if (input.value !== '') {
+                const wordObj = getWordById(activeWordId);
+                if (!wordObj) return;
+                let nextX = parseInt(x) + (activeDirection === 'across' ? 1 : 0);
+                let nextY = parseInt(y) + (activeDirection === 'down' ? 1 : 0);
+                const nextInput = getCellInput(nextX, nextY);
+                if (nextInput) nextInput.focus();
+            }
+        }
+
+        function handleKeydown(e, x, y) {
+            if (e.key === 'Backspace' && e.target.value === '') {
+                const wordObj = getWordById(activeWordId);
+                if (!wordObj) return;
+                let prevX = parseInt(x) - (activeDirection === 'across' ? 1 : 0);
+                let prevY = parseInt(y) - (activeDirection === 'down' ? 1 : 0);
+                const prevInput = getCellInput(prevX, prevY);
+                if (prevInput) {
+                    prevInput.focus();
+                    prevInput.value = '';
+                }
+            }
+        }
+
+        function focusFirstEmptyCell(wordObj) {
+            const inputs = getInputsForWord(wordObj);
+            const empty = inputs.find(i => i.value === '') || inputs[0];
+            empty.focus();
+        }
+
+        function checkWordCompletion() {
+            let currentStageSolved = true;
+
+            gridData.words.forEach(w => {
+                const inputs = getInputsForWord(w);
+                const isCorrect = inputs.every(i => i.value === i.dataset.answer);
+                
+                if (isCorrect) {
+                    inputs.forEach(i => i.classList.add('correct'));
+                    document.getElementById(`clue-${w.id}`).classList.add('solved-clue');
+                } else {
+                    inputs.forEach(i => i.classList.remove('correct'));
+                    document.getElementById(`clue-${w.id}`).classList.remove('solved-clue');
+                    currentStageSolved = false;
+                }
+            });
+
+            if (currentStageSolved) {
+                handleStageComplete();
+            }
+        }
+
+        function handleStageComplete() {
+            clearInterval(timerInterval);
+            
+            if (currentStage === 1) {
+                setTimeout(() => {
+                    document.getElementById('summary-time-1').textContent = formatTime(times[1]);
+                    DOM.transModal.classList.remove('hidden');
+                    // Automatically record Stage 1 instantly
+                    recordProgress(1);
+                }, 1000);
+            } else if (currentStage === 2) {
+                setTimeout(() => {
+                    endGame();
+                }, 1000);
+            }
+        }
+
+        // ==========================================
+        // TIMERS & HINTS
+        // ==========================================
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                times[currentStage]++;
+                document.getElementById(`timer-${currentStage}`).textContent = formatTime(times[currentStage]);
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        DOM.btnHint.addEventListener('click', () => {
+            const unsolved = gridData.words.filter(w => {
+                const inputs = getInputsForWord(w);
+                return !inputs.every(i => i.value === i.dataset.answer);
+            });
+
+            if (unsolved.length === 0) return;
+
+            const targetWord = unsolved[Math.floor(Math.random() * unsolved.length)];
+            const inputs = getInputsForWord(targetWord);
+            
+            // Add 20-second penalty
+            times[currentStage] += 20;
+            document.getElementById(`timer-${currentStage}`).textContent = formatTime(times[currentStage]);
+            
+            // Show +20s floating animation
+            const penaltyMarker = document.createElement('div');
+            penaltyMarker.className = 'penalty-text';
+            penaltyMarker.textContent = "+20s";
+            
+            const rect = DOM.btnHint.getBoundingClientRect();
+            penaltyMarker.style.left = (rect.left + 20) + 'px';
+            penaltyMarker.style.top = (rect.top - 10) + 'px';
+            document.body.appendChild(penaltyMarker);
+            setTimeout(() => penaltyMarker.remove(), 1000);
+
+            let previousStates = inputs.map(i => i.value);
+            inputs.forEach(i => {
+                i.value = i.dataset.answer;
+                i.classList.add('hint-reveal');
+                i.disabled = true;
+            });
+
+            DOM.btnHint.disabled = true;
+            DOM.btnHint.classList.add('opacity-50');
+
+            setTimeout(() => {
+                inputs.forEach((i, index) => {
+                    i.value = previousStates[index]; 
+                    i.classList.remove('hint-reveal');
+                    i.disabled = false;
+                });
+                DOM.btnHint.disabled = false;
+                DOM.btnHint.classList.remove('opacity-50');
+            }, 10000); // Changed from 5000 to 10000 (10 seconds)
+        });
+
+        // ==========================================
+        // DATA SUBMISSION (GOOGLE SHEETS)
+        // ==========================================
+        
+        // ⚠️ TEACHER: PASTE YOUR GOOGLE WEB APP URL HERE
+        const GOOGLE_APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRQXdTE0lXs741RPqBlrAwQie_MZrfg1xlLIpFqr_25fAe88v99XDyJ3MBAnJ_Bq8F/exec"; 
+
+        // Live status logs for the automatic Stage 1 submit
+        function recordProgress(stage) {
+            if (GOOGLE_APP_SCRIPT_URL === "https://script.google.com/macros/s/AKfycbxRQXdTE0lXs741RPqBlrAwQie_MZrfg1xlLIpFqr_25fAe88v99XDyJ3MBAnJ_Bq8F/exec") {
+                DOM.stage1SaveStatus.textContent = "⚠️ Stage 1 progress not saved online: Missing App Script URL.";
+                DOM.stage1SaveStatus.className = "text-sm font-semibold text-yellow-600 mb-6";
+                return;
+            }
+
+            DOM.stage1SaveStatus.textContent = "⏳ Automatically saving Stage 1 progress...";
+            DOM.stage1SaveStatus.className = "text-sm font-semibold text-blue-600 mb-6";
+
+            const payload = {
+                studentName: studentName,
+                studentClass: studentClass,
+                classNumber: classNumber,
+                stage1Time: formatTime(times[1]),
+                stage2Time: "Not Started",
+                totalSeconds: times[1]
+            };
+
+            fetch(GOOGLE_APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                DOM.stage1SaveStatus.textContent = "✅ Stage 1 progress saved successfully!";
+                DOM.stage1SaveStatus.className = "text-sm font-semibold text-green-600 mb-6";
+            })
+            .catch(err => {
+                console.error(err);
+                DOM.stage1SaveStatus.textContent = "❌ Network Error: Failed to save Stage 1 record.";
+                DOM.stage1SaveStatus.className = "text-sm font-semibold text-red-600 mb-6";
+            });
+        }
+
+        // Action when student decides to exit after Stage 1
+        function quitAndEndGame() {
+            DOM.finishModal.classList.remove('hidden');
+            document.getElementById('final-name').textContent = `${studentName} (${studentClass} - #${classNumber})`;
+            document.getElementById('final-time-1').textContent = formatTime(times[1]);
+            document.getElementById('final-time-2').textContent = "Quit / Not Attempted";
+            
+            const saveStatus = document.getElementById('save-status');
+
+            if(GOOGLE_APP_SCRIPT_URL === "YOUR_GOOGLE_WEB_APP_URL_HERE") {
+                saveStatus.textContent = "Teacher has not specified a Database URL yet.";
+                saveStatus.classList.replace('text-blue-600', 'text-yellow-600');
+                return;
+            }
+
+            saveStatus.textContent = "⏳ Registering Quit status to database...";
+            
+            const payload = {
+                studentName: studentName,
+                studentClass: studentClass,
+                classNumber: classNumber,
+                stage1Time: formatTime(times[1]),
+                stage2Time: "Quit",
+                totalSeconds: times[1]
+            };
+
+            fetch(GOOGLE_APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                saveStatus.textContent = "✅ Final status updated to 'Quit'. Thank you!";
+                saveStatus.classList.replace('text-blue-600', 'text-green-600');
+            })
+            .catch(err => {
+                console.error(err);
+                saveStatus.textContent = "❌ Failed to update final status.";
+                saveStatus.classList.replace('text-blue-600', 'text-red-600');
+            });
+        }
+
+        // Action when user completes Stage 2
+        function endGame() {
+            DOM.finishModal.classList.remove('hidden');
+            document.getElementById('final-name').textContent = `${studentName} (${studentClass} - #${classNumber})`;
+            document.getElementById('final-time-1').textContent = formatTime(times[1]);
+            document.getElementById('final-time-2').textContent = formatTime(times[2]);
+
+            const saveStatus = document.getElementById('save-status');
+            
+            if(GOOGLE_APP_SCRIPT_URL === "YOUR_GOOGLE_WEB_APP_URL_HERE") {
+                saveStatus.textContent = "Stage 2 complete! (Data not saved: Missing Web App URL).";
+                saveStatus.classList.replace('text-blue-600', 'text-yellow-600');
+                return;
+            }
+
+            saveStatus.textContent = "⏳ Submitting final Stage 2 times...";
+
+            const payload = {
+                studentName: studentName,
+                studentClass: studentClass,
+                classNumber: classNumber,
+                stage1Time: formatTime(times[1]),
+                stage2Time: formatTime(times[2]),
+                totalSeconds: times[1] + times[2]
+            };
+
+            fetch(GOOGLE_APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                saveStatus.textContent = "✅ Record saved successfully!";
+                saveStatus.classList.replace('text-blue-600', 'text-green-600');
+            })
+            .catch(err => {
+                console.error(err);
+                saveStatus.textContent = "❌ Failed to submit final record.";
+                saveStatus.classList.replace('text-blue-600', 'text-red-600');
+            });
+        }
+    </script>
+</body>
+</html>
